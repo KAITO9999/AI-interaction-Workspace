@@ -737,11 +737,10 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
 
     discovered, scan_limited = _discover_files(root, root, ".py")
     if scan_limited:
-        test_dirs = sorted({path.parent for path in discovered if _is_test_file(path, root)})
         return {**report_base, "summary": "Test discovery limit exceeded; selection is incomplete",
                 "status": "LIMIT", "strategy": "full-suite-required",
-                "selected_tests": [], "commands":[_test_command(path) for path in test_dirs],
-                "warnings": [f"more than {MAX_SCAN_FILES} Python files; narrow the repository or run full CI"]}
+                "selected_tests": [], "commands": [], "executed": False, "test_execution": "NOT_RUN",
+                "warnings": [f"more than {MAX_SCAN_FILES} Python files; selection is incomplete; run full CI"]}
 
     test_files = [path for path in discovered if _is_test_file(path, root)]
     test_dirs = sorted({path.parent for path in test_files})
@@ -785,6 +784,9 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
         if len(stems) != len(set(stems)):
             return full_suite("Changed Python files share module names; static mapping is ambiguous")
         try:
+            budget_error = _source_budget_error(test_files)
+            if budget_error:
+                return full_suite(f"Test dependency scan budget reached: {budget_error}")
             for test_path in test_files:
                 imports = _test_imports(test_path)
                 for source in changed_sources:
