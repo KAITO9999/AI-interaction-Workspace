@@ -123,6 +123,7 @@ python3 TOOLS/AgentKit/agentkit_work.py sqlite-inspect path/to/data.db --row-cou
 python3 TOOLS/AgentKit/agentkit_work.py artifact-inspect path/to/file --json
 python3 TOOLS/AgentKit/agentkit_work.py context --root . --target TOOLS/AgentKit/agentkit_work.py --start 1 --end 80 --json
 python3 TOOLS/AgentKit/agentkit_work.py context --root . --target TOOLS/AgentKit --pattern "def context_inspect" --max-lines 20 --json
+python3 TOOLS/AgentKit/agentkit_work.py test-select --root . --base origin/main --json
 ```
 
 - `repo-check` invokes Git itself for status, staged/unstaged whitespace checks and summaries. If Git or a Git worktree is absent, it fails explicitly; it does not simulate Git.
@@ -185,3 +186,14 @@ All AgentKit runtime subprocess launches are routed through agentkit_process.py.
 The runner supports live stdout/stderr forwarding while retaining only bounded diagnostic tails, a progress callback for long-running operations, byte/line accounting, a shared deadline, and POSIX process-group cleanup. This allows user-facing commands to remain responsive without keeping unlimited captured output in memory. If a diagnostic report is truncated, the relevant checker returns or emits a LIMIT / truncation indication rather than silently claiming a complete inspection.
 
 Latest hosted validation: [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed all **98 unit tests**, Python compilation, POSIX shell syntax, change-ledger provenance, and local Markdown-link validation. This is hosted Ubuntu evidence; Termux/device runtime testing remains unverified.
+
+
+### 8. Select relevant tests from Git changes
+
+```sh
+python3 TOOLS/AgentKit/agentkit_work.py test-select --root . --base origin/main --json
+```
+
+`test-select` compares tracked changes against the supplied commit/ref and also includes untracked, non-ignored files. It identifies unittest files by direct Python imports and conventional `test_<module>.py` names, then returns explicit argument arrays for the selected test commands. It does **not** execute tests; review the JSON and run the returned argv arrays.
+
+The selector is intentionally conservative: ambiguous module names, package `__init__.py` changes, non-Python source/configuration changes, deleted tests, or unparseable test files select the full suite instead. Documentation-only changes select no tests. The mapping is static and cannot prove transitive runtime dependencies; use full CI for release, broad refactors, or whenever the selected set is uncertain. Use `--base HEAD` (the default) to select against the current working tree, including staged and untracked files.
