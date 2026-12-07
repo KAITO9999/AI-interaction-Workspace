@@ -776,7 +776,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
         return full_suite("Non-Python source/configuration changed: " + ", ".join(non_python_sources[:10]))
     if any(path not in test_files for path in changed_tests):
         return full_suite("A changed test is deleted, renamed, symlinked, or undiscovered; full-suite behavior is safer")
-    if any(path.exists() and _has_symlink_component(path, root) for path in changed_sources):
+    if any(_has_symlink_component(path, root) for path in changed_sources):
         return full_suite("A changed Python source path contains a symlink; full-suite behavior is safer")
 
     selected = set(changed_tests)
