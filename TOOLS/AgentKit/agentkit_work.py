@@ -33,16 +33,22 @@ PROCESS_OUTPUT_LIMIT = 12_000
 
 
 def overall_status(report: dict[str, Any]) -> str:
-    """Resolve a report's machine status consistently; incomplete checks never pass."""
-    statuses = [str(report["status"])] if report.get("status") else []
-    statuses.extend(str(check["status"]) for check in report.get("checks", []) if check.get("status"))
-    statuses.extend(
-        str(item["status"])
-        for item in report.get("artifacts", [])
-        if item.get("status")
+    """Resolve report status; unknown or malformed states fail closed."""
+    declared_statuses = []
+    if "status" in report:
+        declared_statuses.append(report["status"])
+    declared_statuses.extend(
+        check["status"] for check in report.get("checks", []) if "status" in check
     )
+    declared_statuses.extend(
+        item["status"] for item in report.get("artifacts", []) if "status" in item
+    )
+    statuses = [value for value in declared_statuses if isinstance(value, str)]
     if "TIMEOUT" in statuses:
         return "TIMEOUT"
+    allowed = {"PASS", "FAIL", "TIMEOUT", "UNAVAILABLE", "LIMIT"}
+    if any(not isinstance(value, str) or value not in allowed for value in declared_statuses):
+        return "FAIL"
     if "FAIL" in statuses:
         return "FAIL"
     if "LIMIT" in statuses:
