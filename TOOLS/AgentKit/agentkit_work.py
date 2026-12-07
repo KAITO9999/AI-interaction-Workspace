@@ -722,7 +722,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
         return {"summary": "Test selection unavailable", "status": "UNAVAILABLE",
                 "checks": [], "errors": ["Git could not enumerate changed files"]}
     changed = sorted({item for output in (tracked["stdout"], untracked["stdout"])
-                      for item in output.split("\\0") if item})
+                      for item in output.split("\0") if item})
     report_base = {"root": str(root), "base": base, "changed_files": changed,
                    "read_only": True, "errors": []}
     if not changed:
