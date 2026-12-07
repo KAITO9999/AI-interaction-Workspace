@@ -49,3 +49,16 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - **Regression coverage:** argv is passed without shell interpolation; timeout versus exit failure; missing executable; bounded capture with live output; progress callbacks; POSIX child-process group cleanup; symlinked explicit and discovered paths; empty target semantics; byte/file/finding/report-output limits; version-probe timeout; resolver, compiler, fetch-probe and watcher timeout propagation.
 - **Latest hosted validation:** [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed 98 tests plus Python compilation, POSIX shell syntax, change-ledger provenance and Markdown-link checks on Ubuntu. The latest logic pass also covered overall status precedence and output-capture failure handling.
 - **Unverified:** Termux and other target virtual-Linux process behavior. POSIX process-group termination is not a sandbox and cannot guarantee cleanup of descendants that deliberately detach into a new session. Keep PR #17 draft until target-environment verification is possible.
+
+
+### AK-TESTSEL-001 — Conservative changed-test selection
+
+- **Status:** implementation committed on a review branch; CI pending.
+- **Actor / mode:** AI / online (GitHub connector).
+- **Purpose:** select a smaller unittest set for narrow changes without treating uncertain dependency mapping as proof that unrelated tests are unnecessary.
+- **Implementation:** add `agentkit-work test-select`. It reads tracked Git diffs against an explicit base plus untracked non-ignored files, maps changed Python module stems to direct AST imports and conventional test filenames, and returns argv arrays. It never executes the selected commands.
+- **Fail-safe:** unknown/non-Python source or configuration changes, ambiguous module stems, package `__init__.py`, deleted tests, syntax/read failures, or no matching test force full-suite commands. Documentation-only changes select no tests. Reports explicitly include `executed=false` and `test_execution=NOT_RUN`.
+- **Regression coverage:** direct import mapping, unmapped-module full-suite fallback, documentation-only changes, untracked test files, invalid base ref.
+- **Paths:** `TOOLS/AgentKit/agentkit_work.py`, `TOOLS/AgentKit/tests/test_agentkit_test_select.py`, `TOOLS/AgentKit/README.md`, `TOOLS/AgentKit/AI_USAGE.md`, `PROJECTS/AgentKit/PLAN.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `LOGS/change-ledger.jsonl`.
+- **Known limitation:** static direct-import matching cannot prove transitive/dynamic runtime dependencies. The selector is a convenience for narrow development loops, not a replacement for full CI/release verification.
+- **Next:** inspect the branch diff, run hosted CI, and review all generated command arrays; target Termux/virtual-Linux behavior remains pending.
