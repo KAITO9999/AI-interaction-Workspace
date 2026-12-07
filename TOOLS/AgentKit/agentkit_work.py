@@ -721,6 +721,11 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
     if tracked["returncode"] != 0 or untracked["returncode"] != 0:
         return {"summary": "Test selection unavailable", "status": "UNAVAILABLE",
                 "checks": [], "errors": ["Git could not enumerate changed files"]}
+    if tracked.get("stdout_truncated") or untracked.get("stdout_truncated"):
+        return {"summary": "Changed-file list exceeded the output budget; selection is incomplete",
+                "status": "LIMIT", "strategy": "full-suite-required",
+                "selected_tests": [], "commands": [], "executed": False,
+                "test_execution": "NOT_RUN", "warnings": ["run full CI; do not rely on a partial changed-file list"]}
     changed = sorted({item for output in (tracked["stdout"], untracked["stdout"])
                       for item in output.split("\0") if item})
     report_base = {"root": str(root), "base": base, "changed_files": changed,
@@ -750,7 +755,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
         return {**report_base, "summary": "Uncertain dependency mapping; run the full test suite",
                 "status": "PASS", "strategy": "full-suite",
                 "selected_tests": [path.relative_to(root).as_posix() for path in test_files],
-                "commands": [_test_command(path) for path in test_dirs],
+                "commands": [_test_command(path.parent, pattern=path.name) for path in test_files],
                 "warnings": [reason]}
 
     changed_tests = []
