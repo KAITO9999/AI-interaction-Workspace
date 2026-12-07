@@ -27,11 +27,11 @@ class AgentKitTestSelectTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / "src").mkdir()
         (self.root / "tests").mkdir()
-        (self.root / "src" / "agentkit_work.py").write_text("VALUE = 1\\n", encoding="utf-8")
+        (self.root / "src" / "agentkit_work.py").write_text("VALUE = 1" + chr(10), encoding="utf-8")
         (self.root / "tests" / "test_agentkit_work.py").write_text(
-            "import agentkit_work\\n", encoding="utf-8")
+            "import agentkit_work" + chr(10), encoding="utf-8")
         (self.root / "tests" / "test_unrelated.py").write_text(
-            "import unittest\\n", encoding="utf-8")
+            "import unittest" + chr(10), encoding="utf-8")
         git(self.root, "init")
         git(self.root, "config", "user.email", "agentkit-tests@example.invalid")
         git(self.root, "config", "user.name", "AgentKit tests")
@@ -39,7 +39,7 @@ class AgentKitTestSelectTests(unittest.TestCase):
         git(self.root, "commit", "-m", "baseline")
 
     def test_selects_tests_that_import_changed_module(self):
-        (self.root / "src" / "agentkit_work.py").write_text("VALUE = 2\\n", encoding="utf-8")
+        (self.root / "src" / "agentkit_work.py").write_text("VALUE = 2" + chr(10), encoding="utf-8")
         report = agentkit_work.test_select(self.root)
         self.assertEqual(report["status"], "PASS")
         self.assertEqual(report["strategy"], "targeted")
@@ -48,14 +48,14 @@ class AgentKitTestSelectTests(unittest.TestCase):
         self.assertFalse(report.get("executed", False))
 
     def test_ambiguous_module_mapping_falls_back_to_full_suite(self):
-        (self.root / "src" / "new_module.py").write_text("VALUE = 1\\n", encoding="utf-8")
+        (self.root / "src" / "new_module.py").write_text("VALUE = 1" + chr(10), encoding="utf-8")
         report = agentkit_work.test_select(self.root)
         self.assertEqual(report["strategy"], "full-suite")
         self.assertIn("No test imports", report["warnings"][0])
         self.assertTrue(report["commands"])
 
     def test_documentation_only_change_selects_no_tests(self):
-        (self.root / "README.md").write_text("Documentation update\\n", encoding="utf-8")
+        (self.root / "README.md").write_text("Documentation update" + chr(10), encoding="utf-8")
         report = agentkit_work.test_select(self.root)
         self.assertEqual(report["status"], "PASS")
         self.assertEqual(report["strategy"], "none")
@@ -63,7 +63,7 @@ class AgentKitTestSelectTests(unittest.TestCase):
 
     def test_untracked_test_file_is_selected(self):
         path = self.root / "tests" / "test_new.py"
-        path.write_text("import unittest\\n", encoding="utf-8")
+        path.write_text("import unittest" + chr(10), encoding="utf-8")
         report = agentkit_work.test_select(self.root)
         self.assertEqual(report["strategy"], "targeted")
         self.assertIn("tests/test_new.py", report["selected_tests"])
