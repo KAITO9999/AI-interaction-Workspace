@@ -49,3 +49,15 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - **Regression coverage:** argv is passed without shell interpolation; timeout versus exit failure; missing executable; bounded capture with live output; progress callbacks; POSIX child-process group cleanup; symlinked explicit and discovered paths; empty target semantics; byte/file/finding/report-output limits; version-probe timeout; resolver, compiler, fetch-probe and watcher timeout propagation.
 - **Latest hosted validation:** [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed 98 tests plus Python compilation, POSIX shell syntax, change-ledger provenance and Markdown-link checks on Ubuntu. The latest logic pass also covered overall status precedence and output-capture failure handling.
 - **Unverified:** Termux and other target virtual-Linux process behavior. POSIX process-group termination is not a sandbox and cannot guarantee cleanup of descendants that deliberately detach into a new session. Keep PR #17 draft until target-environment verification is possible.
+
+
+### AK-MCP-001 — Repair MCP locate dispatch and resolver input guards
+
+- **Status:** implementation committed on a review branch; CI pending.
+- **Actor / mode:** AI / online (GitHub connector).
+- **Finding:** `agentkit_locate()` referenced the undefined local name `task` before reading a file, so every valid locate call raised `NameError`. The JSON/SHA-256 size guards were also placed in this function, making them unreachable for their intended `agentkit_resolve()` tasks.
+- **Change:** remove task-specific checks from locate and move them into resolve immediately after path resolution; keep the existing 16 MiB JSON and 256 MiB SHA-256 limits unchanged.
+- **Regression coverage:** fake only the optional MCP SDK boundary, exercise locate dispatch, and verify both resolver limits reject oversized files before invoking subprocesses.
+- **CI:** add the optional connector source to Python syntax compilation; unittest discovery includes the new MCP test module.
+- **Paths:** `TOOLS/AgentKit/agentkit_mcp.py`, `TOOLS/AgentKit/tests/test_agentkit_mcp.py`, `.github/workflows/agentkit-tests.yml`, `TOOLS/AgentKit/MCP_CONNECTOR.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `LOGS/change-ledger.jsonl`.
+- **Next:** run the PR workflow and inspect all checks; no CI pass is claimed yet.
