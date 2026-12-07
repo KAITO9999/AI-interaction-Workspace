@@ -53,7 +53,7 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 
 ### AK-TESTSEL-001 — Conservative changed-test selection
 
-- **Status:** implementation committed on a review branch; CI pending.
+- **Status:** implementation committed on a review branch; hosted CI passed.
 - **Actor / mode:** AI / online (GitHub connector).
 - **Purpose:** select a smaller unittest set for narrow changes without treating uncertain dependency mapping as proof that unrelated tests are unnecessary.
 - **Implementation:** add `agentkit-work test-select`. It reads tracked Git diffs against an explicit base plus untracked non-ignored files, maps changed Python module stems to direct AST imports and conventional test filenames, and returns argv arrays. It never executes the selected commands.
@@ -61,4 +61,5 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - **Regression coverage:** direct import mapping, unmapped-module full-suite fallback, documentation-only changes, untracked test files, invalid base ref.
 - **Paths:** `TOOLS/AgentKit/agentkit_work.py`, `TOOLS/AgentKit/tests/test_agentkit_test_select.py`, `TOOLS/AgentKit/README.md`, `TOOLS/AgentKit/AI_USAGE.md`, `PROJECTS/AgentKit/PLAN.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `LOGS/change-ledger.jsonl`.
 - **Known limitation:** static direct-import matching cannot prove transitive/dynamic runtime dependencies. The selector is a convenience for narrow development loops, not a replacement for full CI/release verification.
-- **Next:** inspect the branch diff, run hosted CI, and review all generated command arrays; target Termux/virtual-Linux behavior remains pending.
+- **Hosted validation:** GitHub Actions run [47728856900](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47728856900) passed Python compilation, POSIX shell syntax, all 106 AgentKit tests, change-ledger provenance and Markdown-link checks on Ubuntu 26.04 / Python 3.12.
+- **Next:** review the generated command arrays on a representative local/Termux checkout; target Termux/virtual-Linux behavior remains pending.
