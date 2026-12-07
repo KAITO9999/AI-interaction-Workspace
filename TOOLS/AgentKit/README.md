@@ -56,6 +56,23 @@ Never record raw prompts, conversations, access tokens, private URLs or personal
 
 The audit checks ZIP CRC and member paths, parses JSON, compares BP/RP manifest versions and dependencies, and uses Node --check on JavaScript when Node is present. It does not extract the archive, validate every Minecraft schema or prove runtime behavior. In-world and Content Log checks remain separate.
 
+## 6. Read-only quality workflows
+
+Run the standalone quality CLI:
+
+    python3 TOOLS/AgentKit/agentkit_quality.py --help
+    python3 TOOLS/AgentKit/agentkit_quality.py impact-map --root . --base HEAD
+    python3 TOOLS/AgentKit/agentkit_quality.py verify-plan --root . --base HEAD
+    python3 TOOLS/AgentKit/agentkit_quality.py env-diff --left before-probe.json --right after-probe.json
+    python3 TOOLS/AgentKit/agentkit_quality.py report-diff --left before-report.json --right after-report.json
+    python3 TOOLS/AgentKit/agentkit_quality.py skill-sync-check --source source-skill --destination installed-skill
+    python3 TOOLS/AgentKit/agentkit_quality.py dependency-check --root .
+    python3 TOOLS/AgentKit/agentkit_quality.py mcp-audit --target TOOLS/AgentKit/agentkit_mcp.py
+
+The seven commands are read-only: they do not edit project files, install packages, or execute a generated verification plan. `impact-map` is a static Python import graph, not a complete runtime dependency graph; dynamic imports and scan limits lower confidence. `verify-plan` returns argv commands for review and does not run them; unclassified configuration/source paths produce `LIMIT` rather than an optimistic PASS. `env-diff` and `report-diff` compare supplied JSON snapshots. `skill-sync-check` compares file hashes. `dependency-check` reads supported Python dependency manifests and the current interpreter's installed distributions; version ranges are flagged for review rather than guessed. `mcp-audit` uses bounded AST heuristics and is not a security proof.
+
+All recursive scans skip symlinks and common generated/dependency directories and are bounded to 10,000 files, 1 MB per file and 50 MB total. A `LIMIT` result means the scan was incomplete. The CLI uses the existing `agentkit_process.py` supervisor.
+
 ## Install the Codex skill
 
 From the repository root, run `sh TOOLS/AgentKit/install-skill.sh`. The helper copies the skill instructions, AgentKit scripts, references, and MCP connector into `~/.codex/skills/agentkit` (or `$CODEX_HOME/skills/agentkit` when set). It updates shipped files and leaves other files in the destination untouched.
@@ -89,13 +106,9 @@ A read-only MCP server for ChatGPT custom MCP apps and other MCP hosts is availa
 
 The resolver's JSON inventory mode only detects commands; normal task mode executes a fixed, task-specific argument list for the selected command. Use `--prefer-fallback` to run the Python standard-library equivalent even if an external command exists. Current fallbacks support JSON validation, text search, file-name search, ZIP listing, and SHA-256 hashing. They are not claimed to be fully compatible with jq, ripgrep, fd, unzip, or platform-specific options.
 
-Package installation is **off by default**. `--install` explicitly permits one bounded attempt to install the preferred command even if a less-preferred alternative exists. Only fixed package mappings are accepted. On Termux, the resolver uses `pkg`; elsewhere it supports detected package managers with known mappings. It does not invoke a shell or sudo, does not retry a failed install, and verifies the command appears on PATH afterward. Package-manager behavior and permissions vary by operating system; review the printed command before using this option. A successful installation is not proof that the original task worked; rerun and validate the intended operation.
+Package installation is **off by default**. `--install` explicitly permits one bounded attempt to install the preferred command even if a less-preferred alternative exists. Only fixed package mappings for detected package managers are accepted; unsupported managers and packages are skipped. It does not invoke a shell or sudo, does not retry a failed install, and verifies the command appears on PATH afterward. Package-manager behavior and permissions vary by operating system; review the printed command before using this option. A successful installation is not proof that the original task worked; rerun and validate the intended operation.
 
-### 6. Termux-derived tool candidates
-
-See [TERMUX_TOOL_CANDIDATES.md](TERMUX_TOOL_CANDIDATES.md) for the observed Termux command inventory summary and non-duplicating feature proposals. The resolver also supports 7-Zip for archive listing and Termux's `pkg` package manager when running in a detected Termux environment.
-
-### 7. Smartphone test profiles
+### 6. Smartphone test profiles
 
 Build a default smartphone profile matrix and check Android minimum-SDK compatibility:
 
@@ -123,6 +136,7 @@ python3 TOOLS/AgentKit/agentkit_work.py sqlite-inspect path/to/data.db --row-cou
 python3 TOOLS/AgentKit/agentkit_work.py artifact-inspect path/to/file --json
 python3 TOOLS/AgentKit/agentkit_work.py context --root . --target TOOLS/AgentKit/agentkit_work.py --start 1 --end 80 --json
 python3 TOOLS/AgentKit/agentkit_work.py context --root . --target TOOLS/AgentKit --pattern "def context_inspect" --max-lines 20 --json
+python3 TOOLS/AgentKit/agentkit_work.py test-select --root . --base origin/main --json
 ```
 
 - `repo-check` invokes Git itself for status, staged/unstaged whitespace checks and summaries. If Git or a Git worktree is absent, it fails explicitly; it does not simulate Git.
@@ -184,4 +198,15 @@ All AgentKit runtime subprocess launches are routed through agentkit_process.py.
 
 The runner supports live stdout/stderr forwarding while retaining only bounded diagnostic tails, a progress callback for long-running operations, byte/line accounting, a shared deadline, and POSIX process-group cleanup. This allows user-facing commands to remain responsive without keeping unlimited captured output in memory. If a diagnostic report is truncated, the relevant checker returns or emits a LIMIT / truncation indication rather than silently claiming a complete inspection.
 
-Latest hosted validation: [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed all **98 unit tests**, Python compilation, POSIX shell syntax, change-ledger provenance, and local Markdown-link validation. This is hosted Ubuntu evidence; Termux/device runtime testing remains unverified.
+Latest hosted validation: [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed all **98 unit tests**, Python compilation, POSIX shell syntax, change-ledger provenance, and local Markdown-link validation. This is hosted Ubuntu evidence; integration in the intended AI-hosted Linux runtime remains to be validated. Android-device testing is outside the AgentKit deployment target.
+
+
+### 8. Select relevant tests from Git changes
+
+```sh
+python3 TOOLS/AgentKit/agentkit_work.py test-select --root . --base origin/main --json
+```
+
+`test-select` compares tracked changes against the supplied commit/ref and also includes untracked, non-ignored files. It identifies unittest files by direct Python imports and conventional `test_<module>.py` names, then returns explicit argument arrays for the selected test commands. It does **not** execute tests; review the JSON and run the returned argv arrays.
+
+The selector is intentionally conservative: ambiguous module names, package `__init__.py` changes, non-Python source/configuration changes, deleted tests, or unparseable test files select the full suite instead. Documentation-only changes select no tests. The mapping is static and cannot prove transitive runtime dependencies; use full CI for release, broad refactors, or whenever the selected set is uncertain. Use `--base HEAD` (the default) to select against the current working tree, including staged and untracked files.
