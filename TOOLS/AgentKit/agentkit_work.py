@@ -724,7 +724,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
     changed = sorted({item for output in (tracked["stdout"], untracked["stdout"])
                       for item in output.split("\0") if item})
     report_base = {"root": str(root), "base": base, "changed_files": changed,
-                   "read_only": True, "errors": []}
+                   "read_only": True, "errors": [], "executed": False, "test_execution": "NOT_RUN"}
     if not changed:
         return {**report_base, "summary": "No changed files; no tests selected",
                 "status": "PASS", "strategy": "none", "selected_tests": [], "commands": [],
