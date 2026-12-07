@@ -300,6 +300,16 @@ class AgentKitWorkTests(unittest.TestCase):
             with self.subTest(report=report):
                 self.assertEqual(agentkit_work.overall_status(report), expected)
 
+        invalid_cases = [
+            ({"status": "SKIPPED", "checks": [{"status": "PASS"}]}, "FAIL"),
+            ({"checks": [{"status": "UNKNOWN"}]}, "FAIL"),
+            ({"status": "", "checks": [{"status": "PASS"}]}, "FAIL"),
+            ({"artifacts": [{"status": None}]}, "FAIL"),
+        ]
+        for report, expected in invalid_cases:
+            with self.subTest(invalid_report=report):
+                self.assertEqual(agentkit_work.overall_status(report), expected)
+
     def test_shell_audit_capture_error_is_not_success(self):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as directory:

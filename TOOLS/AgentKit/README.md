@@ -185,3 +185,6 @@ All AgentKit runtime subprocess launches are routed through agentkit_process.py.
 The runner supports live stdout/stderr forwarding while retaining only bounded diagnostic tails, a progress callback for long-running operations, byte/line accounting, a shared deadline, and POSIX process-group cleanup. This allows user-facing commands to remain responsive without keeping unlimited captured output in memory. If a diagnostic report is truncated, the relevant checker returns or emits a LIMIT / truncation indication rather than silently claiming a complete inspection.
 
 Latest hosted validation: [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed all **98 unit tests**, Python compilation, POSIX shell syntax, change-ledger provenance, and local Markdown-link validation. This is hosted Ubuntu evidence; Termux/device runtime testing remains unverified.
+
+
+Unknown or malformed machine-status values are treated as `FAIL`, not `PASS`. This is intentional fail-closed behavior: a new status must be added to the documented status contract before consumers can interpret it as successful or incomplete.
