@@ -228,6 +228,59 @@ def agentkit_mobile_plan(root_id: str, profile: str = "low-end") -> dict[str, An
     return invoke("mobile_test.py", args, cwd=root)
 
 
+
+@mcp.tool(annotations=ANNOTATIONS)
+def agentkit_quality(
+    root_id: str,
+    action: str,
+    base: str = "HEAD",
+    left: str = "",
+    right: str = "",
+    source: str = "",
+    destination: str = "",
+    target: str = "",
+    changed_paths: list[str] | None = None,
+) -> dict[str, Any]:
+    """Run one bounded, read-only AgentKit quality workflow in a configured root."""
+    allowed = {"impact-map", "verify-plan", "env-diff", "report-diff",
+               "skill-sync-check", "dependency-check", "mcp-audit"}
+    if action not in allowed:
+        raise ValueError("unsupported quality action")
+    if changed_paths is not None and len(changed_paths) > 50:
+        raise ValueError("at most 50 changed_paths may be supplied")
+    if changed_paths and action != "impact-map":
+        raise ValueError("changed_paths is supported only by impact-map")
+    root = get_root(root_id)
+    args = [action]
+    if action in {"impact-map", "verify-plan", "dependency-check"}:
+        if action in {"impact-map", "verify-plan"} and (not base or base.startswith("-")):
+            raise ValueError("base must be a non-option commit/ref")
+        args.extend(["--root", str(root)])
+        if action in {"impact-map", "verify-plan"}:
+            args.extend(["--base", base])
+        for relative in changed_paths or []:
+            path = resolve_path(root, relative)
+            if not path.is_file():
+                raise ValueError("changed_paths must identify files")
+            if action == "impact-map":
+                args.extend(["--changed", str(path.relative_to(root))])
+    elif action in {"env-diff", "report-diff"}:
+        if not left or not right:
+            raise ValueError("left and right report paths are required")
+        args.extend(["--left", str(resolve_path(root, left)),
+                     "--right", str(resolve_path(root, right))])
+    elif action == "skill-sync-check":
+        if not source or not destination:
+            raise ValueError("source and destination directories are required")
+        src, dst = resolve_path(root, source), resolve_path(root, destination)
+        if not src.is_dir() or not dst.is_dir():
+            raise ValueError("source and destination must be directories")
+        args.extend(["--source", str(src), "--destination", str(dst)])
+    elif action == "mcp-audit":
+        candidate = target or "TOOLS/AgentKit/agentkit_mcp.py"
+        args.extend(["--target", str(resolve_path(root, candidate))])
+    return invoke("agentkit_quality.py", args, cwd=root, timeout=MAX_TIMEOUT)
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")

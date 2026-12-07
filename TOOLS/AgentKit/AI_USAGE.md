@@ -26,6 +26,19 @@ Before implementing a substitute tool:
 14. For smartphone checks, use `mobile_test.py` to create a profile matrix; treat it as static preflight, not emulator/device runtime testing. Read [MOBILE_TESTING.md](MOBILE_TESTING.md).
 15. Report FACT / INTERPRETATION / DECISION / UNKNOWN separately. Never claim installation or testing without evidence.
 
+## Read-only quality workflows
+
+Use `python3 TOOLS/AgentKit/agentkit_quality.py --help` for the seven bounded commands: `impact-map`, `verify-plan`, `env-diff`, `report-diff`, `skill-sync-check`, `dependency-check`, and `mcp-audit`. They are read-only and use the shared `agentkit_process.py` supervisor.
+
+- `impact-map` and `mcp-audit` are static AST heuristics; they cannot prove runtime behavior or complete dependency/security coverage. Treat dynamic imports and scan-budget results as lower-confidence / `LIMIT`.
+- `verify-plan` only emits argv arrays. Review and execute the commands separately; it does not run them. Unclassified configuration/source paths produce `LIMIT`, not an optimistic PASS.
+- `env-diff` / `report-diff` compare explicit JSON snapshots; inspect inputs before sharing outputs.
+- `skill-sync-check` hashes two explicit directory trees; `dependency-check` does not install or upgrade packages and does not guess version-range satisfaction.
+- Recursive scans skip symlinks and common generated/dependency folders; 10,000-file, 1 MB/file and 50 MB aggregate limits are hard boundaries. `LIMIT` is not PASS.
+- On Termux, `sh TOOLS/AgentKit/install-quality.sh` installs the standalone CLI and its shared process runner only when the combined payload is at most 3 MiB. Existing destinations are never overwritten.
+
+The optional MCP connector exposes the same seven workflows as one allowlisted `agentkit_quality` tool, scoped to configured roots. It does not provide arbitrary command execution or write operations.
+
 ## Online / offline mode
 
 Use online if network access, a remote service/API or a connector was used; offline only if the work stayed local; mixed if both were used. Do not infer mode from tool name alone. For work that changes repository files, keep the actor and mode in the append-only change ledger.

@@ -63,3 +63,15 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - **Known limitation:** static direct-import matching cannot prove transitive/dynamic runtime dependencies. The selector is a convenience for narrow development loops, not a replacement for full CI/release verification.
 - **Hosted validation:** GitHub Actions run [47728856900](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47728856900) passed Python compilation, POSIX shell syntax, all 106 AgentKit tests, change-ledger provenance and Markdown-link checks on Ubuntu 26.04 / Python 3.12.
 - **Next:** review the generated command arrays on a representative local/Termux checkout; target Termux/virtual-Linux behavior remains pending.
+
+
+### AK-QUALITY-001 — Bounded read-only quality workflows
+
+- **Status:** implementation is in isolated clone `~/tmp/agentkit-improvements`; full local AgentKit suite passed (121 tests). Termux installation and CLI smoke tests passed; hosted CI is pending.
+- **Actor / mode:** AI / online.
+- **Scope:** add `impact-map`, `verify-plan`, `env-diff`, `report-diff`, `skill-sync-check`, `dependency-check`, and `mcp-audit`; expose one allowlisted MCP tool; add an independent Termux installer with a combined payload ceiling of 3 MiB.
+- **Safety:** read-only commands, no dependency installation, no automatic command execution, static-analysis confidence/limit reporting, symlink skipping and bounded scans.
+- **Paths:** `TOOLS/AgentKit/agentkit_quality.py`, `TOOLS/AgentKit/agentkit-quality`, `TOOLS/AgentKit/install-quality.sh`, `TOOLS/AgentKit/agentkit_mcp.py`, `TOOLS/AgentKit/tests/test_agentkit_quality.py`, `TOOLS/AgentKit/README.md`, `TOOLS/AgentKit/AI_USAGE.md`, `TOOLS/AgentKit/MCP_CONNECTOR.md`, `.github/workflows/agentkit-tests.yml`, `PROJECTS/AgentKit/PLAN.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `LOGS/change-ledger.jsonl`.
+- **Checks so far:** 121/121 AgentKit tests pass on Termux-hosted Python 3.14.10; Python compilation, shell syntax, ShellCheck, Ruff for new CLI/tests, `git diff --check`, and 139 Markdown links pass. The isolated installer smoke test passed, including overwrite refusal. The real Termux install is present at `~/.local/bin/agentkit-quality`; source and installed SHA-256 values match. `impact-map` correctly maps AgentKit top-level imports to three affected tests. `verify-plan` returns LIMIT for unclassified configuration changes; JSON diff rejects non-object roots. The optional MCP SDK remains absent; no packages were installed.
+- **Known limitation:** `dependency-check` correctly reports the optional `mcp` SDK absent from the current interpreter; no package was installed. HyAI Bridge currently refuses connection; this does not block local Termux CLI testing.
+- **Next:** refresh the installed CLI, run final full-suite checks, append provenance, then commit/push and update PR #23; hosted CI remains the final gate.

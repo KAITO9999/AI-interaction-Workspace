@@ -22,3 +22,11 @@
 - **Fallback:** ambiguous mappings, non-Python source/configuration changes, package export changes, deleted tests, parse errors, or missing test inventory require full-suite execution.
 - **Complete when:** regression tests cover targeted mapping, full-suite fallback, docs-only changes, untracked tests and invalid base refs; CI passes; the non-executing nature and heuristic limits are documented.
 - **Current state:** implementation and regression tests are on a review branch; hosted CI passed (106 tests, Python compilation, shell syntax, provenance and Markdown links). Termux/target virtual-Linux execution remains unverified.
+
+## P4 — Bounded read-only quality workflows
+
+- **Outcome:** add reusable inspection commands for impact mapping, verification planning, environment/report diffs, skill-tree synchronization, Python dependency checks, and MCP static audits.
+- **Implementation:** `agentkit_quality.py` uses the existing shared process supervisor; the MCP connector exposes one allowlisted wrapper. Termux gets an independent installer that includes the shared process runner and enforces a combined 3 MiB payload ceiling.
+- **Safety:** no package installation, file mutation, arbitrary shell execution, or automatic execution of generated verification commands. Static analysis must report uncertainty and scan limits.
+- **Complete when:** full unit tests, Python/shell syntax, Ruff/ShellCheck, provenance, Markdown links, Termux install smoke test, and hosted CI pass.
+- **Current state:** implementation, 121-test local suite, lint and Termux installer/CLI smoke test pass. Termux installation is active; hosted CI and PR update are pending.
