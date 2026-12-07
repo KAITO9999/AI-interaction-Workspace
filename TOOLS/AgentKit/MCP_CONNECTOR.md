@@ -71,3 +71,8 @@ python3 "$SK/scripts/agentkit.py" --help
 ```
 
 The skill is installed as `~/.codex/skills/agentkit`; consult `SKILL.md` for its command reference.
+
+
+### Bounded resolver inputs
+
+The MCP resolver rejects JSON validation inputs larger than 16 MiB and SHA-256 inputs larger than 256 MiB before starting the underlying command. These task-specific limits apply to `agentkit_resolve`; the line-range reader `agentkit_locate` accepts only files and is limited to 200 lines per call.
