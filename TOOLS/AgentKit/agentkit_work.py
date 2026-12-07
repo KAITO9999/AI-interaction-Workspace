@@ -690,7 +690,7 @@ def _test_imports(path: Path) -> set[str]:
 
 def _test_command(path: Path, *, pattern: str | None = None) -> list[str]:
     return [sys.executable, "-m", "unittest", "discover", "-s", str(path),
-            "-p", pattern or "test_*.py", "-v"]
+            "-p", pattern or "test*.py", "-v"]
 
 
 def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
@@ -727,7 +727,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
                    "read_only": True, "errors": []}
     if not changed:
         return {**report_base, "summary": "No changed files; no tests selected",
-                "status": "PASS", "strategy": "none", "selected_tests": [], "commands": []}
+                "status": "PASS", "strategy": "none", "selected_tests": [], "commands": [],\n                "executed": False, "test_execution": "NOT_RUN"}
 
     discovered, scan_limited = _discover_files(root, root, ".py")
     if scan_limited:
@@ -794,7 +794,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
             return full_suite("No test imports or conventional test names matched the changed Python modules")
     elif not changed_tests:
         return {**report_base, "summary": "Documentation-only changes; no tests selected",
-                "status": "PASS", "strategy": "none", "selected_tests": [], "commands": []}
+                "status": "PASS", "strategy": "none", "selected_tests": [], "commands": [],\n                "executed": False, "test_execution": "NOT_RUN"}
 
     ordered = sorted(selected)
     return {**report_base, "summary": "Relevant unittest files selected; execution is not automatic",
