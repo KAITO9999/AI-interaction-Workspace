@@ -21,4 +21,4 @@
 - **Implementation:** `agentkit-work test-select` reads Git changed paths, includes untracked files, maps direct Python imports/conventional test names, and returns explicit unittest argv arrays without executing them.
 - **Fallback:** ambiguous mappings, non-Python source/configuration changes, package export changes, deleted tests, parse errors, or missing test inventory require full-suite execution.
 - **Complete when:** regression tests cover targeted mapping, full-suite fallback, docs-only changes, untracked tests and invalid base refs; CI passes; the non-executing nature and heuristic limits are documented.
-- **Current state:** implementation and regression tests are on a review branch; hosted CI pending. Termux/target virtual-Linux execution remains unverified.
+- **Current state:** implementation and regression tests are on a review branch; hosted CI passed (106 tests, Python compilation, shell syntax, provenance and Markdown links). Termux/target virtual-Linux execution remains unverified.
