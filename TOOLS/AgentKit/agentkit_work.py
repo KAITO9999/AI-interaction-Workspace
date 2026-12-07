@@ -715,7 +715,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
         return {"summary": "Test selection rejected base", "status": "FAIL",
                 "checks": [], "errors": [f"base is not a resolvable commit: {base}"]}
     tracked = run_argv([git, "-C", str(root), "diff", "--name-only", "-z",
-                        "--diff-filter=ACMRTD", base, "--"], timeout=20)
+                        "--diff-filter=ACMRTD", "--no-renames", base, "--"], timeout=20)
     untracked = run_argv([git, "-C", str(root), "ls-files", "--others",
                           "--exclude-standard", "-z"], timeout=20)
     if tracked["returncode"] != 0 or untracked["returncode"] != 0:
@@ -743,7 +743,6 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
                 "warnings": [f"more than {MAX_SCAN_FILES} Python files; selection is incomplete; run full CI"]}
 
     test_files = [path for path in discovered if _is_test_file(path, root)]
-    test_dirs = sorted({path.parent for path in test_files})
     if not test_files:
         return {**report_base, "summary": "No unittest files discovered",
                 "status": "UNAVAILABLE", "strategy": "unavailable",
@@ -780,6 +779,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
 
     selected = set(changed_tests)
     if changed_sources:
+        matched_sources: set[Path] = set()
         stems = [path.stem for path in changed_sources]
         if len(stems) != len(set(stems)):
             return full_suite("Changed Python files share module names; static mapping is ambiguous")
@@ -796,10 +796,11 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
                                    for name in imports)
                     if conventional or imported:
                         selected.add(test_path)
+                        matched_sources.add(source)
         except (OSError, UnicodeError, SyntaxError, ValueError) as exc:
             return full_suite(f"Could not safely parse test dependencies: {type(exc).__name__}: {exc}")
-        if not selected:
-            return full_suite("No test imports or conventional test names matched the changed Python modules")
+        if matched_sources != set(changed_sources):
+            return full_suite("At least one changed Python module had no direct test mapping")
     elif not changed_tests:
         return {**report_base, "summary": "Documentation-only changes; no tests selected",
                 "status": "PASS", "strategy": "none", "selected_tests": [], "commands": [],
