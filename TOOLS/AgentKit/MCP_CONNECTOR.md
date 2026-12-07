@@ -56,8 +56,9 @@ For an HTTP MCP host, use `--transport streamable-http --host 127.0.0.1 --port 8
 - `agentkit_context`: bounded file context or text search.
 - `agentkit_lint_python`: AgentKit's bounded Python checks; reports fallback limits.
 - `agentkit_mobile_plan`: static mobile compatibility preflight only.
+- `agentkit_quality`: one allowlisted read-only workflow (`impact-map`, `verify-plan`, `env-diff`, `report-diff`, `skill-sync-check`, `dependency-check`, or `mcp-audit`) inside a configured root.
 
-The connector does not expose arbitrary shell execution, package installation, TypeScript emission, provenance recording, file writes, or Android actions. MCP read-only annotations improve host UX; path restrictions and fixed argument vectors enforce the boundary.
+The connector does not expose arbitrary shell execution, package installation, TypeScript emission, provenance recording, file writes, or Android actions. Quality actions are fixed subcommands with bounded inputs; they do not execute generated plans or mutate the inspected root. MCP read-only annotations improve host UX; path restrictions and fixed argument vectors enforce the boundary.
 
 Tool results are sent to the connected model. Search/context/locate results can include file contents, and the probe can include local executable paths. The root allowlist limits what can be read; it does not redact secrets from selected files. Exclude credentials and private state from configured roots.
 

@@ -56,6 +56,30 @@ Never record raw prompts, conversations, access tokens, private URLs or personal
 
 The audit checks ZIP CRC and member paths, parses JSON, compares BP/RP manifest versions and dependencies, and uses Node --check on JavaScript when Node is present. It does not extract the archive, validate every Minecraft schema or prove runtime behavior. In-world and Content Log checks remain separate.
 
+## 6. Read-only quality workflows
+
+Run the standalone quality CLI:
+
+    python3 TOOLS/AgentKit/agentkit_quality.py --help
+    python3 TOOLS/AgentKit/agentkit_quality.py impact-map --root . --base HEAD
+    python3 TOOLS/AgentKit/agentkit_quality.py verify-plan --root . --base HEAD
+    python3 TOOLS/AgentKit/agentkit_quality.py env-diff --left before-probe.json --right after-probe.json
+    python3 TOOLS/AgentKit/agentkit_quality.py report-diff --left before-report.json --right after-report.json
+    python3 TOOLS/AgentKit/agentkit_quality.py skill-sync-check --source source-skill --destination installed-skill
+    python3 TOOLS/AgentKit/agentkit_quality.py dependency-check --root .
+    python3 TOOLS/AgentKit/agentkit_quality.py mcp-audit --target TOOLS/AgentKit/agentkit_mcp.py
+
+The seven commands are read-only: they do not edit project files, install packages, or execute a generated verification plan. `impact-map` is a static Python import graph, not a complete runtime dependency graph; dynamic imports and scan limits lower confidence. `verify-plan` returns argv commands for review and does not run them; unclassified configuration/source paths produce `LIMIT` rather than an optimistic PASS. `env-diff` and `report-diff` compare supplied JSON snapshots. `skill-sync-check` compares file hashes. `dependency-check` reads supported Python dependency manifests and the current interpreter's installed distributions; version ranges are flagged for review rather than guessed. `mcp-audit` uses bounded AST heuristics and is not a security proof.
+
+All recursive scans skip symlinks and common generated/dependency directories and are bounded to 10,000 files, 1 MB per file and 50 MB total. A `LIMIT` result means the scan was incomplete. The CLI uses the existing `agentkit_process.py` supervisor.
+
+For a separate lightweight Termux installation (combined Python payload under 3 MiB):
+
+    sh TOOLS/AgentKit/install-quality.sh
+    "$HOME/.local/bin/agentkit-quality" --help
+
+The installer refuses to overwrite an existing destination and installs the quality CLI plus its shared process runner under `~/.local/share/agentkit-quality`. Add `~/.local/bin` to PATH if you want to invoke `agentkit-quality` without its full path. This standalone installation is independent of the AgentKit repository checkout.
+
 ## Install the Codex skill
 
 From the repository root, run `sh TOOLS/AgentKit/install-skill.sh`. The helper copies the skill instructions, AgentKit scripts, references, and MCP connector into `~/.codex/skills/agentkit` (or `$CODEX_HOME/skills/agentkit` when set). It updates shipped files and leaves other files in the destination untouched.
