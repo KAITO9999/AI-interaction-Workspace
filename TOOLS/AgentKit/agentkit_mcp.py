@@ -166,6 +166,12 @@ def agentkit_resolve(root_id: str, task: str, path: str = ".", pattern: str = ""
         raise ValueError("pattern is required for search and find-files")
     root = get_root(root_id)
     target = resolve_path(root, path)
+    if task in {"json-check", "sha256"} and not target.is_file():
+        raise ValueError(f"{task} requires a file")
+    if task == "json-check" and target.stat().st_size > 16 * 1024 * 1024:
+        raise ValueError("JSON validation is limited to files at or below 16 MiB")
+    if task == "sha256" and target.stat().st_size > 256 * 1024 * 1024:
+        raise ValueError("SHA-256 inspection is limited to files at or below 256 MiB")
     args = [task, str(target), "--prefer-fallback"]
     if pattern:
         args.extend(["--pattern", pattern[:500]])
