@@ -101,7 +101,7 @@ class AgentKitTestSelectTests(unittest.TestCase):
             self.skipTest("symlinks unavailable")
         report = agentkit_work.test_select(self.root)
         self.assertEqual(report["strategy"], "full-suite")
-        self.assertIn("deleted or renamed", report["warnings"][0])
+        self.assertIn("symlinked", report["warnings"][0])
 
     def test_invalid_base_is_rejected(self):
         report = agentkit_work.test_select(self.root, "missing-base")
