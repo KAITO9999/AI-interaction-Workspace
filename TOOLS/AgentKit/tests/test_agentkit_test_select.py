@@ -54,6 +54,15 @@ class AgentKitTestSelectTests(unittest.TestCase):
         self.assertIn("No test imports", report["warnings"][0])
         self.assertTrue(report["commands"])
 
+    def test_mixed_mapped_and_unmapped_source_changes_fall_back(self):
+        (self.root / "src" / "agentkit_work.py").write_text("VALUE = 2" + chr(10), encoding="utf-8")
+        (self.root / "src" / "new_module.py").write_text("VALUE = 1" + chr(10), encoding="utf-8")
+        (self.root / "tests" / "test_unrelated.py").write_text(
+            "import unittest" + chr(10) + "# changed" + chr(10), encoding="utf-8")
+        report = agentkit_work.test_select(self.root)
+        self.assertEqual(report["strategy"], "full-suite")
+        self.assertIn("At least one changed Python module", report["warnings"][0])
+
     def test_documentation_only_change_selects_no_tests(self):
         (self.root / "README.md").write_text("Documentation update" + chr(10), encoding="utf-8")
         report = agentkit_work.test_select(self.root)
