@@ -68,6 +68,19 @@ class AgentKitTestSelectTests(unittest.TestCase):
         self.assertEqual(report["strategy"], "targeted")
         self.assertIn("tests/test_new.py", report["selected_tests"])
 
+    def test_truncated_git_change_list_requires_full_ci(self):
+        from unittest.mock import patch
+        normal = {"returncode": 0, "stdout": "true", "stdout_truncated": False}
+        truncated = {"returncode": 0, "stdout": "src/agentkit_work.py" + chr(0),
+                     "stdout_truncated": True}
+        with patch.object(agentkit_work, "run_argv",
+                          side_effect=[normal, normal, truncated, normal]):
+            report = agentkit_work.test_select(self.root)
+        self.assertEqual(report["status"], "LIMIT")
+        self.assertEqual(report["strategy"], "full-suite-required")
+        self.assertEqual(report["commands"], [])
+        self.assertFalse(report["executed"])
+
     def test_invalid_base_is_rejected(self):
         report = agentkit_work.test_select(self.root, "missing-base")
         self.assertEqual(report["status"], "FAIL")
