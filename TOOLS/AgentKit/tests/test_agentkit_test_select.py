@@ -90,6 +90,19 @@ class AgentKitTestSelectTests(unittest.TestCase):
         self.assertEqual(report["commands"], [])
         self.assertFalse(report["executed"])
 
+    def test_symlinked_changed_test_forces_full_suite(self):
+        external = Path(self.temp.name).parent / (Path(self.temp.name).name + "-external-test.py")
+        external.write_text("import unittest" + chr(10), encoding="utf-8")
+        self.addCleanup(lambda: external.unlink(missing_ok=True))
+        link = self.root / "tests" / "test_link.py"
+        try:
+            link.symlink_to(external)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        report = agentkit_work.test_select(self.root)
+        self.assertEqual(report["strategy"], "full-suite")
+        self.assertIn("deleted or renamed", report["warnings"][0])
+
     def test_invalid_base_is_rejected(self):
         report = agentkit_work.test_select(self.root, "missing-base")
         self.assertEqual(report["status"], "FAIL")
