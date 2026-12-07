@@ -21,12 +21,12 @@
 - **Implementation:** `agentkit-work test-select` reads Git changed paths, includes untracked files, maps direct Python imports/conventional test names, and returns explicit unittest argv arrays without executing them.
 - **Fallback:** ambiguous mappings, non-Python source/configuration changes, package export changes, deleted tests, parse errors, or missing test inventory require full-suite execution.
 - **Complete when:** regression tests cover targeted mapping, full-suite fallback, docs-only changes, untracked tests and invalid base refs; CI passes; the non-executing nature and heuristic limits are documented.
-- **Current state:** implementation and regression tests are on a review branch; hosted CI passed (106 tests, Python compilation, shell syntax, provenance and Markdown links). Termux/target virtual-Linux execution remains unverified.
+- **Current state:** implementation and regression tests are on a review branch; hosted CI passed (106 tests, Python compilation, shell syntax, provenance and Markdown links). Integration in the intended AI-hosted Linux runtime remains unverified.
 
 ## P4 — Bounded read-only quality workflows
 
 - **Outcome:** add reusable inspection commands for impact mapping, verification planning, environment/report diffs, skill-tree synchronization, Python dependency checks, and MCP static audits.
-- **Implementation:** `agentkit_quality.py` uses the existing shared process supervisor; the MCP connector exposes one allowlisted wrapper. Termux gets an independent installer that includes the shared process runner and enforces a combined 3 MiB payload ceiling.
+- **Implementation:** `agentkit_quality.py` uses the existing shared process supervisor; the MCP connector exposes one allowlisted wrapper. The CLI is run from the AgentKit source tree with Python; AgentKit deployment targets AI-hosted Linux environments, not Termux.
 - **Safety:** no package installation, file mutation, arbitrary shell execution, or automatic execution of generated verification commands. Static analysis must report uncertainty and scan limits.
-- **Complete when:** full unit tests, Python/shell syntax, Ruff/ShellCheck, provenance, Markdown links, Termux install smoke test, and hosted CI pass.
-- **Current state:** complete. 121 local tests, lint, syntax, provenance, Markdown links, Termux installation/smoke test, and hosted CI run [47733357320](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47733357320) pass. Termux installation is active; PR [#23](https://github.com/KAITO9999/AI-interaction-Workspace/pull/23) is open and unmerged. Optional MCP SDK runtime remains unverified.
+- **Complete when:** full unit tests, Python/shell syntax, Ruff/ShellCheck, provenance, Markdown links, and hosted CI pass.
+- **Current state:** complete. 121 local tests, lint, syntax, provenance, Markdown links, and hosted CI run [47733357320](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47733357320) pass. PR [#23](https://github.com/KAITO9999/AI-interaction-Workspace/pull/23) is open and unmerged. Optional MCP SDK runtime remains unverified.
