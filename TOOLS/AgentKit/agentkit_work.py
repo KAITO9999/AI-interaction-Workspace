@@ -774,7 +774,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
             non_python_sources.append(relative)
     if non_python_sources:
         return full_suite("Non-Python source/configuration changed: " + ", ".join(non_python_sources[:10]))
-    if any(not path.is_file() for path in changed_tests):
+    if any(path not in test_files for path in changed_tests):
         return full_suite("A test file was deleted or renamed; full-suite behavior is safer")
 
     selected = set(changed_tests)
