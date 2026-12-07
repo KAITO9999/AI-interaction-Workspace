@@ -666,7 +666,7 @@ def context_inspect(root: Path, target: str, start: int | None, end: int | None,
 def _is_test_file(path: Path, root: Path) -> bool:
     relative = path.relative_to(root)
     return ("tests" in relative.parts and path.suffix == ".py"
-            and (path.name.startswith("test_") or path.name.endswith("_test.py")))
+            and path.name.startswith("test"))
 
 
 def _test_imports(path: Path) -> set[str]:
@@ -743,7 +743,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
         return {**report_base, "summary": "No unittest files discovered",
                 "status": "UNAVAILABLE", "strategy": "unavailable",
                 "selected_tests": [], "commands": [],
-                "errors": ["no test_*.py or *_test.py files found under tests directories"]}
+                "errors": ["no test*.py files found under tests directories"]}
 
     def full_suite(reason: str) -> dict[str, Any]:
         return {**report_base, "summary": "Uncertain dependency mapping; run the full test suite",
@@ -760,7 +760,7 @@ def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
         parts = Path(relative).parts
         if path.suffix == ".py":
             if (any(part == "tests" for part in parts)
-                    and (path.name.startswith("test_") or path.name.endswith("_test.py"))):
+                    and path.name.startswith("test")):
                 changed_tests.append(path)
             elif path.name == "__init__.py":
                 return full_suite("A package __init__.py changed; its exported dependency surface is broad")
