@@ -32,6 +32,6 @@ Last reviewed: 2026-10-25
 
 - Added seven planned read-only workflows: static impact mapping, non-executing verification plans, environment/report JSON diffs, skill-tree hash comparison, dependency-manifest inspection, and MCP AST audit.
 - Shared process execution must reuse `agentkit_process.py`; the standalone Termux installer therefore ships that module alongside the CLI. Combined payload limit: 3 MiB.
-- Verified locally: all 121 AgentKit tests pass on Termux Python 3.14.10; Ruff and ShellCheck pass for new files; Python compilation, shell syntax, and 139 Markdown links pass. The standalone Termux installation is active at ~/.local/bin/agentkit-quality and installed hashes match the source. Hosted CI and MCP SDK runtime remain unverified.
+- Verified locally: all 121 AgentKit tests pass on Termux Python 3.14.10; Ruff and ShellCheck pass for new files; Python compilation, shell syntax, and 139 Markdown links pass. The standalone Termux installation is active at ~/.local/bin/agentkit-quality and installed hashes match the source. Hosted CI run [47733357320](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47733357320) passed. Optional MCP SDK runtime remains unverified.
 - Current dependency finding: `requirements-mcp.txt` declares `mcp>=2.0,<3.0`, which is absent from this Termux interpreter. This is an optional MCP connector dependency; the standalone CLI works without it. Do not install it automatically.
 - Worktree is isolated at `~/tmp/agentkit-improvements`; original checkout remains untouched.
