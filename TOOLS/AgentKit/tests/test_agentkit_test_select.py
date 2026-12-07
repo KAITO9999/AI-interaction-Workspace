@@ -51,7 +51,7 @@ class AgentKitTestSelectTests(unittest.TestCase):
         (self.root / "src" / "new_module.py").write_text("VALUE = 1" + chr(10), encoding="utf-8")
         report = agentkit_work.test_select(self.root)
         self.assertEqual(report["strategy"], "full-suite")
-        self.assertIn("No test imports", report["warnings"][0])
+        self.assertIn("no direct test mapping", report["warnings"][0])
         self.assertTrue(report["commands"])
 
     def test_mixed_mapped_and_unmapped_source_changes_fall_back(self):
