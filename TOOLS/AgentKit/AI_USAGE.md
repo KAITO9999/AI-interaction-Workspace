@@ -94,3 +94,11 @@ AgentKit's workflow tools use one subprocess supervisor instead of maintaining s
 Symlinks and dependency/build directories are pruned during automatic discovery. Static analysis is limited to 10,000 files, 5 MB per file and 50 MB aggregate source bytes; fallback findings are capped at 500. Ruff and ShellCheck are executed in batches of at most 100 paths under one total deadline. The watcher snapshot has its own 10,000-file / 100 MB budget. Treat LIMIT as incomplete, never as a clean result.
 
 Hosted evidence: [workflow run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed 98 unit tests, Python compilation, POSIX shell syntax, change-ledger provenance, and local Markdown-link checks at commit 6a47f390e4c5ff947b930583194e698c3abaef3b. Runtime subprocess launches across AgentKit's CLI modules now route through the shared runner; test harnesses are the deliberate exception. Termux/device tests are separate and remain unverified.
+
+
+## Changed-test selection
+
+- Use `python3 TOOLS/AgentKit/agentkit_work.py test-select --root <root> --base <commit-or-ref> --json` to obtain a conservative unittest selection from Git changes.
+- The command only selects and returns argv arrays; it does not run tests or claim test success. Review the selected files and execute the returned argv arrays separately.
+- Ambiguous mappings, non-Python source/configuration changes, package `__init__.py` changes, deleted tests, or parse errors fall back to full-suite commands. Documentation-only changes select none.
+- Static imports do not prove transitive runtime dependencies. For releases, broad refactors, and uncertain mappings, run the full test suite/CI regardless of a targeted selection.
