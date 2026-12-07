@@ -73,13 +73,6 @@ The seven commands are read-only: they do not edit project files, install packag
 
 All recursive scans skip symlinks and common generated/dependency directories and are bounded to 10,000 files, 1 MB per file and 50 MB total. A `LIMIT` result means the scan was incomplete. The CLI uses the existing `agentkit_process.py` supervisor.
 
-For a separate lightweight Termux installation (combined Python payload under 3 MiB):
-
-    sh TOOLS/AgentKit/install-quality.sh
-    "$HOME/.local/bin/agentkit-quality" --help
-
-The installer refuses to overwrite an existing destination and installs the quality CLI plus its shared process runner under `~/.local/share/agentkit-quality`. Add `~/.local/bin` to PATH if you want to invoke `agentkit-quality` without its full path. This standalone installation is independent of the AgentKit repository checkout.
-
 ## Install the Codex skill
 
 From the repository root, run `sh TOOLS/AgentKit/install-skill.sh`. The helper copies the skill instructions, AgentKit scripts, references, and MCP connector into `~/.codex/skills/agentkit` (or `$CODEX_HOME/skills/agentkit` when set). It updates shipped files and leaves other files in the destination untouched.
@@ -113,13 +106,9 @@ A read-only MCP server for ChatGPT custom MCP apps and other MCP hosts is availa
 
 The resolver's JSON inventory mode only detects commands; normal task mode executes a fixed, task-specific argument list for the selected command. Use `--prefer-fallback` to run the Python standard-library equivalent even if an external command exists. Current fallbacks support JSON validation, text search, file-name search, ZIP listing, and SHA-256 hashing. They are not claimed to be fully compatible with jq, ripgrep, fd, unzip, or platform-specific options.
 
-Package installation is **off by default**. `--install` explicitly permits one bounded attempt to install the preferred command even if a less-preferred alternative exists. Only fixed package mappings are accepted. On Termux, the resolver uses `pkg`; elsewhere it supports detected package managers with known mappings. It does not invoke a shell or sudo, does not retry a failed install, and verifies the command appears on PATH afterward. Package-manager behavior and permissions vary by operating system; review the printed command before using this option. A successful installation is not proof that the original task worked; rerun and validate the intended operation.
+Package installation is **off by default**. `--install` explicitly permits one bounded attempt to install the preferred command even if a less-preferred alternative exists. Only fixed package mappings for detected package managers are accepted; unsupported managers and packages are skipped. It does not invoke a shell or sudo, does not retry a failed install, and verifies the command appears on PATH afterward. Package-manager behavior and permissions vary by operating system; review the printed command before using this option. A successful installation is not proof that the original task worked; rerun and validate the intended operation.
 
-### 6. Termux-derived tool candidates
-
-See [TERMUX_TOOL_CANDIDATES.md](TERMUX_TOOL_CANDIDATES.md) for the observed Termux command inventory summary and non-duplicating feature proposals. The resolver also supports 7-Zip for archive listing and Termux's `pkg` package manager when running in a detected Termux environment.
-
-### 7. Smartphone test profiles
+### 6. Smartphone test profiles
 
 Build a default smartphone profile matrix and check Android minimum-SDK compatibility:
 
@@ -209,7 +198,7 @@ All AgentKit runtime subprocess launches are routed through agentkit_process.py.
 
 The runner supports live stdout/stderr forwarding while retaining only bounded diagnostic tails, a progress callback for long-running operations, byte/line accounting, a shared deadline, and POSIX process-group cleanup. This allows user-facing commands to remain responsive without keeping unlimited captured output in memory. If a diagnostic report is truncated, the relevant checker returns or emits a LIMIT / truncation indication rather than silently claiming a complete inspection.
 
-Latest hosted validation: [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed all **98 unit tests**, Python compilation, POSIX shell syntax, change-ledger provenance, and local Markdown-link validation. This is hosted Ubuntu evidence; Termux/device runtime testing remains unverified.
+Latest hosted validation: [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed all **98 unit tests**, Python compilation, POSIX shell syntax, change-ledger provenance, and local Markdown-link validation. This is hosted Ubuntu evidence; integration in the intended AI-hosted Linux runtime remains to be validated. Android-device testing is outside the AgentKit deployment target.
 
 
 ### 8. Select relevant tests from Git changes

@@ -27,8 +27,8 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - **Safety boundaries:** no shell interpolation; explicit subprocess timeouts; read-only SQLite; bounded artifact reads; context output byte/line limits; reject root escapes and skip symlinks in recursive context scans.
 - **Paths:** `TOOLS/AgentKit/agentkit_work.py`, `TOOLS/AgentKit/tests/test_agentkit_work.py`, `TOOLS/AgentKit/README.md`, `TOOLS/AgentKit/AI_USAGE.md`, `.github/workflows/agentkit-tests.yml`, `PROJECTS/AgentKit/WORK_MODELS.md`, `PROJECTS/AgentKit/PLAN.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `LOGS/change-ledger.jsonl`.
 - **Checks run:** final hosted CI run [40137923343](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40137923343) passed Python compilation, POSIX shell syntax, 57 unit tests, change-ledger provenance, and Markdown-link checks on Ubuntu. Earlier failed runs exposed a missing CLI dispatcher and test expectation mismatch; both were fixed and regression-tested. No direct local GPT-container or Termux execution is claimed.
-- **Classification:** FACT — files were committed to the feature branch. UNKNOWN — full CI outcome and behavior under target Termux/other virtual Linux environments.
-- **Next action:** review draft PR [#15](https://github.com/KAITO9999/AI-interaction-Workspace/pull/15), then smoke-test on Termux and another virtual Linux environment when available; keep environment-specific results separate from hosted CI evidence.
+- **Classification:** FACT — files were committed to the feature branch. UNKNOWN — integration behavior in the intended AI-hosted Linux runtime.
+- **Next action:** review draft PR [#15](https://github.com/KAITO9999/AI-interaction-Workspace/pull/15), then validate the workflow in the intended AI-hosted Linux runtime; keep runtime evidence separate from hosted CI evidence.
 
 
 ### AK-LINT-001 — Native static-analysis fallback
@@ -39,7 +39,7 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - Compatibility: official tools remain preferred; fallback is a limited subset and is not equivalent.
 - Paths: TOOLS/AgentKit/agentkit_lint.py, TOOLS/AgentKit/tests/test_agentkit_lint.py, TOOLS/AgentKit/tests/test_agentkit_logic.py, TOOLS/AgentKit/agentkit_work.py, .github/workflows/agentkit-tests.yml, TOOLS/AgentKit/README.md, TOOLS/AgentKit/AI_USAGE.md, PROJECTS/AgentKit/IN_PROGRESS.md, LOGS/change-ledger.jsonl.
 - Evidence: official Ruff rule documentation and ShellCheck project documentation informed the small rule set. No external source code copied.
-- Unknown: Termux and other target virtual-Linux runtime behavior remain unverified.
+- Unknown: integration in the intended AI-hosted Linux runtime remains unverified.
 - Next: keep the PR draft until the latest CI run is green and target-environment smoke tests are possible.
 
 
@@ -48,7 +48,7 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - **Scope:** route AgentKit runtime subprocess launches through one bounded runner; distinguish PASS, FAIL, TIMEOUT, UNAVAILABLE and LIMIT; stream user-facing output without unbounded capture; expose progress callbacks; terminate process groups on POSIX timeout; close pipes; cap output and source scans; avoid symlink traversal; and test incomplete-report semantics.
 - **Regression coverage:** argv is passed without shell interpolation; timeout versus exit failure; missing executable; bounded capture with live output; progress callbacks; POSIX child-process group cleanup; symlinked explicit and discovered paths; empty target semantics; byte/file/finding/report-output limits; version-probe timeout; resolver, compiler, fetch-probe and watcher timeout propagation.
 - **Latest hosted validation:** [GitHub Actions run 40156135136](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/40156135136) passed 98 tests plus Python compilation, POSIX shell syntax, change-ledger provenance and Markdown-link checks on Ubuntu. The latest logic pass also covered overall status precedence and output-capture failure handling.
-- **Unverified:** Termux and other target virtual-Linux process behavior. POSIX process-group termination is not a sandbox and cannot guarantee cleanup of descendants that deliberately detach into a new session. Keep PR #17 draft until target-environment verification is possible.
+- **Unverified:** process behavior in the intended AI-hosted Linux runtime. POSIX process-group termination is not a sandbox and cannot guarantee cleanup of descendants that deliberately detach into a new session. Keep PR #17 draft until target-environment verification is possible.
 
 
 ### AK-TESTSEL-001 — Conservative changed-test selection
@@ -62,16 +62,16 @@ Current status: implementation is on branch `work/agentkit-mobile-profiles`; Git
 - **Paths:** `TOOLS/AgentKit/agentkit_work.py`, `TOOLS/AgentKit/tests/test_agentkit_test_select.py`, `TOOLS/AgentKit/README.md`, `TOOLS/AgentKit/AI_USAGE.md`, `PROJECTS/AgentKit/PLAN.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `LOGS/change-ledger.jsonl`.
 - **Known limitation:** static direct-import matching cannot prove transitive/dynamic runtime dependencies. The selector is a convenience for narrow development loops, not a replacement for full CI/release verification.
 - **Hosted validation:** GitHub Actions run [47728856900](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47728856900) passed Python compilation, POSIX shell syntax, all 106 AgentKit tests, change-ledger provenance and Markdown-link checks on Ubuntu 26.04 / Python 3.12.
-- **Next:** review the generated command arrays on a representative local/Termux checkout; target Termux/virtual-Linux behavior remains pending.
+- **Next:** review the generated command arrays and validate them in the intended AI-hosted Linux runtime.
 
 
 ### AK-QUALITY-001 — Bounded read-only quality workflows
 
 - **Status:** committed and pushed to `feat/agentkit-test-select`; PR [#23](https://github.com/KAITO9999/AI-interaction-Workspace/pull/23) is open and unmerged. Hosted CI run [47733357320](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47733357320) passed.
 - **Actor / mode:** AI / online.
-- **Scope:** add `impact-map`, `verify-plan`, `env-diff`, `report-diff`, `skill-sync-check`, `dependency-check`, and `mcp-audit`; expose one allowlisted MCP tool; add an independent Termux installer with a combined payload ceiling of 3 MiB.
+- **Scope:** add `impact-map`, `verify-plan`, `env-diff`, `report-diff`, `skill-sync-check`, `dependency-check`, and `mcp-audit`; expose one allowlisted MCP tool. AgentKit is intended for AI-hosted Linux environments; it is not installed into Termux.
 - **Safety:** read-only commands, no dependency installation, no automatic command execution, static-analysis confidence/limit reporting, symlink skipping and bounded scans.
-- **Paths:** `TOOLS/AgentKit/agentkit_quality.py`, `TOOLS/AgentKit/agentkit-quality`, `TOOLS/AgentKit/install-quality.sh`, `TOOLS/AgentKit/agentkit_mcp.py`, `TOOLS/AgentKit/tests/test_agentkit_quality.py`, `TOOLS/AgentKit/README.md`, `TOOLS/AgentKit/AI_USAGE.md`, `TOOLS/AgentKit/MCP_CONNECTOR.md`, `.github/workflows/agentkit-tests.yml`, `PROJECTS/AgentKit/PLAN.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `LOGS/change-ledger.jsonl`.
-- **Verified:** 121/121 AgentKit tests pass on Termux-hosted Python 3.14.10; Python compilation, shell syntax, ShellCheck, Ruff for new CLI/tests, `git diff --check`, and 139 Markdown links pass. Hosted CI run [47733357320](https://github.com/KAITO9999/AI-interaction-Workspace/actions/runs/47733357320) passed every job step, including compilation, shell syntax, tests, provenance and Markdown links. Termux install smoke test passed, including overwrite refusal; installed/source SHA-256 values match. `impact-map` maps `agentkit_work.py` to three expected tests. `verify-plan` returns LIMIT for unclassified configuration changes; JSON diff rejects non-object roots.
-- **Known limitation:** `dependency-check` reports the optional `mcp>=2.0,<3.0` SDK absent from the current interpreter; no package was installed. MCP SDK runtime behavior remains unverified. HyAI Bridge endpoint `127.0.0.1:8877` currently refuses connection; this does not block the Termux CLI installation.
+- **Paths:** `.github/workflows/agentkit-tests.yml`, `PROJECTS/AgentKit/CACHE.md`, `PROJECTS/AgentKit/IN_PROGRESS.md`, `PROJECTS/AgentKit/PLAN.md`, `TOOLS/AgentKit/AI_USAGE.md`, `TOOLS/AgentKit/MCP_CONNECTOR.md`, `TOOLS/AgentKit/README.md`, `TOOLS/AgentKit/agentkit_mcp.py`, `TOOLS/AgentKit/agentkit_quality.py`, `TOOLS/AgentKit/tests/test_agentkit_quality.py`, `LOGS/change-ledger.jsonl`.
+- **Verified:** 121/121 tests passed on Python 3.14.10 using the connected Termux shell only as a test harness; this does not establish Termux as a supported deployment target. Python compilation, shell syntax, ShellCheck, Ruff, `git diff --check`, and 139 Markdown links passed. Hosted CI passed compilation, shell syntax, tests, provenance and Markdown links.
+- **Known limitation:** optional `mcp>=2.0,<3.0` SDK was absent from the test interpreter, so MCP SDK runtime behavior remains unverified. Validate in the intended AI-hosted Linux runtime.
 - **Next:** review PR #23; do not merge without explicit approval. No further implementation work is currently required for P4.
