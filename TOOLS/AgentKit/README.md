@@ -9,6 +9,7 @@ AgentKit runs **in the environment where its command is launched**. For instruct
 - Use the AI-side Linux environment for AI-agent environment discovery, local checks, and helper workflows when that environment is the intended target.
 - Use Termux-specific inventory notes only as evidence about the separately inspected Termux environment; they do not describe the AI-side Linux environment.
 - The CLI is not inherently tied to either environment. Always state the actual environment and working root used for each probe, and do not present historical results as a fresh check.
+- When a task explicitly targets Android/Termux or another remote environment, use that environment only when it is the intended target and the required access is available. Do not treat AI-side Linux as a substitute for the requested target environment. Keep each environment's probe results and execution evidence separate.
 
 
 ## Core CLI
