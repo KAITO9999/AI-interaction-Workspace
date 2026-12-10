@@ -6,6 +6,8 @@ When this document or a task says **AI-side Linux environment**, it means the Li
 
 A Termux command inventory or test is evidence only for the Termux environment in which it was collected. It must not be used to infer which commands, files, permissions, or capabilities exist in the AI-side Linux environment. Re-run the relevant probe in the target environment before relying on it.
 
+When a task explicitly targets Android/Termux or another remote environment, use that environment only when it is the intended target and the required access is available. Do not treat AI-side Linux as a substitute for the requested target environment. Keep each environment's probe results and execution evidence separate.
+
 For every new task and every resumption after context loss, reread [the canonical AI workflow](../../AI_WORKFLOW.md), current workspace state and task list. Use the [prompt routing index](../../PROMPTS/README.md) and [project workflow](../../DOCS/PROJECT_WORKFLOW.md) to choose the smallest relevant instruction set. Do not load unrelated project caches or duplicate procedures.
 
 Before implementing a substitute tool:
