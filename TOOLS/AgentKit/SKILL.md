@@ -1,6 +1,6 @@
 ---
 name: agentkit
-description: 環境探査・不足コマンド代替・補助CLI。PATH一覧、jq/rg/fd/unzip代替、TS/addon/mobile静的確認、lint/repo/sqlite/artifact/context、変更監視と標準MCP読み取りconnector。Termux/Proot混在や自作前の環境確認に使う。
+description: 環境探査・不足コマンド代替・補助CLI。PATH一覧、jq/rg/fd/unzip代替、TS/addon/mobile静的確認、lint/repo/sqlite/artifact/context、変更監視と標準MCP読み取りconnector。AI-hosted Linux等での環境確認と不足コマンド代替に使う。
 ---
 
 # AgentKit
@@ -52,7 +52,6 @@ FACT / INTERPRETATION / DECISION / UNKNOWN を分ける。証拠なしにイン�
 
 ## 詳細(必要時)
 - `references/mobile-testing.md`
-- `references/termux-tool-candidates.md`
 - `references/AI_USAGE.md`(上流契約)
 - 標準MCP接続を使う場合は `CONNECTOR.md`。HTTP/Secure MCP Tunnel向けの読み取り専用connectorとHyAI内の別経路を説明
 

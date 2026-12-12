@@ -7,6 +7,7 @@ are explicitly weaker and never claim compatibility they cannot provide.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -661,10 +662,170 @@ def context_inspect(root: Path, target: str, start: int | None, end: int | None,
             "errors": [], "read_only": True}
 
 
+
+def _is_test_file(path: Path, root: Path) -> bool:
+    relative = path.relative_to(root)
+    return ("tests" in relative.parts and path.suffix == ".py"
+            and path.name.startswith("test"))
+
+
+def _test_imports(path: Path) -> set[str]:
+    """Return statically visible import names; callers fall back when parsing fails."""
+    raw = path.read_bytes()
+    if len(raw) > MAX_SOURCE_FILE_BYTES:
+        raise ValueError(f"test file exceeds {MAX_SOURCE_FILE_BYTES} byte limit: {path}")
+    tree = ast.parse(raw.decode("utf-8"), filename=str(path))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            prefix = node.module or ""
+            for alias in node.names:
+                names.add(f"{prefix}.{alias.name}".strip("."))
+            if prefix:
+                names.add(prefix)
+    return names
+
+
+def _test_command(path: Path, *, pattern: str | None = None) -> list[str]:
+    return [sys.executable, "-m", "unittest", "discover", "-s", str(path),
+            "-p", pattern or "test*.py", "-v"]
+
+
+def test_select(root: Path, base: str = "HEAD") -> dict[str, Any]:
+    """Select relevant unittest files conservatively; uncertainty selects the full suite."""
+    root = root.expanduser().resolve()
+    if not root.is_dir():
+        return {"summary": "Test selection unavailable", "status": "UNAVAILABLE",
+                "checks": [], "errors": [f"root is not a directory: {root}"]}
+    git = shutil.which("git")
+    if not git:
+        return {"summary": "Test selection unavailable", "status": "UNAVAILABLE",
+                "checks": [], "errors": ["git not found; changed files cannot be determined"]}
+    if not base or base.startswith("-"):
+        return {"summary": "Test selection rejected base", "status": "FAIL",
+                "checks": [], "errors": ["base must be a non-option Git commit or ref"]}
+    inside = run_argv([git, "-C", str(root), "rev-parse", "--is-inside-work-tree"], timeout=10)
+    if inside["returncode"] != 0 or inside["stdout"].strip() != "true":
+        return {"summary": "Test selection unavailable", "status": "UNAVAILABLE",
+                "checks": [], "errors": ["root is not a Git work tree"]}
+    verified = run_argv([git, "-C", str(root), "rev-parse", "--verify", f"{base}^{{commit}}"], timeout=10)
+    if verified["returncode"] != 0:
+        return {"summary": "Test selection rejected base", "status": "FAIL",
+                "checks": [], "errors": [f"base is not a resolvable commit: {base}"]}
+    tracked = run_argv([git, "-C", str(root), "diff", "--name-only", "-z",
+                        "--diff-filter=ACMRTD", "--no-renames", base, "--"], timeout=20)
+    untracked = run_argv([git, "-C", str(root), "ls-files", "--others",
+                          "--exclude-standard", "-z"], timeout=20)
+    if tracked["returncode"] != 0 or untracked["returncode"] != 0:
+        return {"summary": "Test selection unavailable", "status": "UNAVAILABLE",
+                "checks": [], "errors": ["Git could not enumerate changed files"]}
+    if tracked.get("stdout_truncated") or untracked.get("stdout_truncated"):
+        return {"summary": "Changed-file list exceeded the output budget; selection is incomplete",
+                "status": "LIMIT", "strategy": "full-suite-required",
+                "selected_tests": [], "commands": [], "executed": False,
+                "test_execution": "NOT_RUN", "warnings": ["run full CI; do not rely on a partial changed-file list"]}
+    changed = sorted({item for output in (tracked["stdout"], untracked["stdout"])
+                      for item in output.split("\0") if item})
+    report_base = {"root": str(root), "base": base, "changed_files": changed,
+                   "read_only": True, "errors": [], "executed": False, "test_execution": "NOT_RUN"}
+    if not changed:
+        return {**report_base, "summary": "No changed files; no tests selected",
+                "status": "PASS", "strategy": "none", "selected_tests": [], "commands": [],
+                "executed": False, "test_execution": "NOT_RUN"}
+
+    discovered, scan_limited = _discover_files(root, root, ".py")
+    if scan_limited:
+        return {**report_base, "summary": "Test discovery limit exceeded; selection is incomplete",
+                "status": "LIMIT", "strategy": "full-suite-required",
+                "selected_tests": [], "commands": [], "executed": False, "test_execution": "NOT_RUN",
+                "warnings": [f"more than {MAX_SCAN_FILES} Python files; selection is incomplete; run full CI"]}
+
+    test_files = [path for path in discovered if _is_test_file(path, root)]
+    if not test_files:
+        return {**report_base, "summary": "No unittest files discovered",
+                "status": "UNAVAILABLE", "strategy": "unavailable",
+                "selected_tests": [], "commands": [],
+                "errors": ["no test*.py files found under tests directories"]}
+
+    def full_suite(reason: str) -> dict[str, Any]:
+        return {**report_base, "summary": "Uncertain dependency mapping; run the full test suite",
+                "status": "PASS", "strategy": "full-suite",
+                "selected_tests": [path.relative_to(root).as_posix() for path in test_files],
+                "commands": [_test_command(path.parent, pattern=path.name) for path in test_files],
+                "warnings": [reason]}
+
+    changed_tests = []
+    changed_sources = []
+    non_python_sources = []
+    for relative in changed:
+        path = root / relative
+        parts = Path(relative).parts
+        if path.suffix == ".py":
+            if (any(part == "tests" for part in parts)
+                    and path.name.startswith("test")):
+                changed_tests.append(path)
+            elif path.name == "__init__.py":
+                return full_suite("A package __init__.py changed; its exported dependency surface is broad")
+            else:
+                changed_sources.append(path)
+        elif Path(relative).suffix.lower() not in {".md", ".rst", ".txt", ".adoc"}:
+            non_python_sources.append(relative)
+    if non_python_sources:
+        return full_suite("Non-Python source/configuration changed: " + ", ".join(non_python_sources[:10]))
+    if any(path not in test_files for path in changed_tests):
+        return full_suite("A changed test is deleted, renamed, symlinked, or undiscovered; full-suite behavior is safer")
+    if any(_has_symlink_component(path, root) for path in changed_sources):
+        return full_suite("A changed Python source path contains a symlink; full-suite behavior is safer")
+
+    selected = set(changed_tests)
+    if changed_sources:
+        matched_sources: set[Path] = set()
+        stems = [path.stem for path in changed_sources]
+        if len(stems) != len(set(stems)):
+            return full_suite("Changed Python files share module names; static mapping is ambiguous")
+        try:
+            budget_error = _source_budget_error(test_files)
+            if budget_error:
+                return full_suite(f"Test dependency scan budget reached: {budget_error}")
+            for test_path in test_files:
+                imports = _test_imports(test_path)
+                for source in changed_sources:
+                    stem = source.stem
+                    conventional = test_path.name in {f"test_{stem}.py", f"{stem}_test.py"}
+                    imported = any(name == stem or name.endswith("." + stem)
+                                   for name in imports)
+                    if conventional or imported:
+                        selected.add(test_path)
+                        matched_sources.add(source)
+        except (OSError, UnicodeError, SyntaxError, ValueError) as exc:
+            return full_suite(f"Could not safely parse test dependencies: {type(exc).__name__}: {exc}")
+        if matched_sources != set(changed_sources):
+            return full_suite("At least one changed Python module had no direct test mapping")
+    elif not changed_tests:
+        return {**report_base, "summary": "Documentation-only changes; no tests selected",
+                "status": "PASS", "strategy": "none", "selected_tests": [], "commands": [],
+                "executed": False, "test_execution": "NOT_RUN"}
+
+    ordered = sorted(selected)
+    return {**report_base, "summary": "Relevant unittest files selected; execution is not automatic",
+            "status": "PASS", "strategy": "targeted",
+            "selected_tests": [path.relative_to(root).as_posix() for path in ordered],
+            "commands": [_test_command(path.parent, pattern=path.name) for path in ordered],
+            "warnings": ["Selection uses static imports and filename conventions; review the list before skipping the full suite"]}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agentkit-work", description="Python-first bounded checks and context-efficient source inspection.")
     parser.add_argument("--version", action="version", version=VERSION)
     sub = parser.add_subparsers(dest="command", required=True)
+
+    item = sub.add_parser("test-select", help="Select relevant unittest files from Git changes; ambiguous mappings fall back to the full suite.")
+    item.add_argument("--root", default=".")
+    item.add_argument("--base", default="HEAD", help="Commit/ref to compare against; defaults to HEAD.")
+    item.add_argument("--json", action="store_true")
+    item.set_defaults(handler=lambda a: test_select(Path(a.root), a.base), json_arg="json")
 
     item = sub.add_parser("repo-check", help="Run read-only Git status and diff checks using Git itself.")
     item.add_argument("--root", default=".")

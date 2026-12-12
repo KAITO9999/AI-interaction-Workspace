@@ -10,7 +10,7 @@ cd AI-interaction-Workspace
 python3 -m pip install -r TOOLS/AgentKit/requirements-mcp.txt
 ```
 
-On Termux, Python 3.11+ is required for the optional MCP SDK. The AgentKit CLI and skill remain usable without this dependency.
+The optional MCP connector requires Python 3.11+ and the official MCP SDK. The AgentKit CLI and skill remain usable without this optional dependency.
 
 ## Restrict accessible folders
 
@@ -40,7 +40,7 @@ tunnel-client run --profile agentkit
 
 Keep `tunnel-client` running while ChatGPT discovers or calls the tools. The tunnel client starts the server as a local stdio process and carries MCP requests over an outbound connection; no inbound listener is required. For another MCP host that launches local subprocesses, use `python3 .../agentkit_mcp.py` directly.
 
-The tunnel-client release packages list Linux, macOS, and Windows targets; Android/Termux compatibility is not guaranteed. Run it in a supported Linux environment (including a suitable Proot distro) that can reach the MCP server, or use another authenticated private MCP host. AgentKit's native Termux CLI/skill does not depend on tunnel-client.
+The tunnel-client release packages list Linux, macOS, and Windows targets. Run it in a supported AI-hosted Linux environment that can reach the MCP server, or use another authenticated private MCP host.
 
 In ChatGPT on the web, add a custom MCP server from the Plugins page, select the matching Secure MCP Tunnel, then review the discovered actions and account permissions. Read-only access is the broadest supported permission class, but availability still depends on plan and workspace policy.
 
@@ -56,18 +56,8 @@ For an HTTP MCP host, use `--transport streamable-http --host 127.0.0.1 --port 8
 - `agentkit_context`: bounded file context or text search.
 - `agentkit_lint_python`: AgentKit's bounded Python checks; reports fallback limits.
 - `agentkit_mobile_plan`: static mobile compatibility preflight only.
+- `agentkit_quality`: one allowlisted read-only workflow (`impact-map`, `verify-plan`, `env-diff`, `report-diff`, `skill-sync-check`, `dependency-check`, or `mcp-audit`) inside a configured root.
 
-The connector does not expose arbitrary shell execution, package installation, TypeScript emission, provenance recording, file writes, or Android actions. MCP read-only annotations improve host UX; path restrictions and fixed argument vectors enforce the boundary.
+The connector does not expose arbitrary shell execution, package installation, TypeScript emission, provenance recording, file writes, or Android actions. Quality actions are fixed subcommands with bounded inputs; they do not execute generated plans or mutate the inspected root. MCP read-only annotations improve host UX; path restrictions and fixed argument vectors enforce the boundary.
 
 Tool results are sent to the connected model. Search/context/locate results can include file contents, and the probe can include local executable paths. The root allowlist limits what can be read; it does not redact secrets from selected files. Exclude credentials and private state from configured roots.
-
-## HyAI local integration
-
-HyAI can use the Termux skill/CLI directly as a local AgentKit path. This is separate from the HyAI Bridge API, Lane routing, approval system, and any external model API call. Do not send local state or project contents to an external provider unless the user explicitly requests it.
-
-```sh
-SK="$HOME/.codex/skills/agentkit"
-python3 "$SK/scripts/agentkit.py" --help
-```
-
-The skill is installed as `~/.codex/skills/agentkit`; consult `SKILL.md` for its command reference.
